@@ -2,6 +2,53 @@
 
 A single-host backend for restaurant dispatch. FastAPI serves HTTP and SSE. SQLite WAL stores orders, spatial data, payment receipts, status history and the work queue. A background thread processes durable jobs outside the HTTP handler. No external broker, API key or frontend required.
 
+[Live API](https://tomato-live-lqkg.onrender.com) · [Swagger UI](https://tomato-live-lqkg.onrender.com/docs) · [Health](https://tomato-live-lqkg.onrender.com/health) · [OpenAPI](https://tomato-live-lqkg.onrender.com/openapi.json) · [Architecture](ARCHITECTURE.md)
+
+The deployment is a disposable assessment instance. Allow time for a cold start. Use synthetic data only. Local SQLite data on this hosting plan can disappear after a restart, spin-down or redeploy.
+
+## Test logins
+
+Use fresh 24-hour bearer tokens. There are no shared usernames or passwords. In Swagger, expand **POST /api/eval/actors**, choose **Try it out**, paste this JSON and select **Execute**.
+
+```json
+{"riders":2,"restaurants":1,"customers":2,"near":{"lat":28.61,"lng":77.2},"rider_capacity":2}
+```
+
+Copy one token into **Authorize** without the Bearer prefix. For an HTTP client use the header `Authorization: Bearer <token>`. Switch tokens as you change roles. Keep the IDs from the same response.
+
+| Role | Token source | Example action |
+|---|---|---|
+| Customer | customers[0].token | Create an order and subscribe to its stream. Use customers[1] to check isolation. |
+| Restaurant | restaurants[0].token | Accept a paid order for restaurants[0].id and mark it ready. |
+| Rider | riders[0].token | Ping using riders[0].id, poll offers and accept an offer issued to this rider. |
+| Admin | Run `python run.py --admin` on the server using the same DB and environment | Inspect orders locally. The public test hook never provisions admins. |
+
+## Feature status
+
+| Area | Status | What to expect |
+|---|---|---|
+| API and auth | Implemented | JWT roles, validation, ownership checks and Swagger. |
+| Orders | Implemented | Payment-gated transitions, idempotent creation and cancellation before pickup. |
+| Location | Implemented | R*Tree search with a 60-second freshness cutoff. |
+| Dispatch | Implemented | Background worker, 30-second offers, retry and capacity checks. |
+| Tracking | Implemented | SSE status replay, latest location and approximate ETA. |
+| Payment | Implemented for mock provider | Signed raw-body verification and replay rejection. |
+| AI support | Partial | Deterministic status answers and delay signals. No LLM or model tool-calling integration. |
+| Extras | Implemented with limits | Advisory stop pairs, backlog-based radius and per-process rate limits. |
+
+Local verification included 19 passing tests. The Windows simulator reported 300 deliveries with 100 riders in 8.92 seconds and a peak active load of two. This is a local sample. The original audit and evidence directory describe earlier runs before the Windows connection fix.
+
+## Environment
+
+[.env.example](.env.example) contains public test configuration. The launcher generates a private JWT signing key on first use. Never commit .env, actor tokens or a database. The Render blueprint generates its own key.
+
+| Variable | Setting |
+|---|---|
+| JWT_SECRET | At least 32 random bytes. Use a different key per deployment. |
+| EVAL_ENABLED | Set to 1 to enable the assessment hook. |
+| WEBHOOK_SECRET | Use the brief's public fixture in evaluation mode only. |
+| DB_PATH | Optional. Defaults to tomato.db locally and /data/tomato.db in Docker. |
+
 ## Run in evaluation mode
 
 Use Python 3.12 with SQLite R*Tree and SQLite 3.38 or later. Run from the extracted project directory.
@@ -49,4 +96,14 @@ The screenshots specify route names and test hook JSON. The example below define
 - Each READY transition inserts one durable job. Workers take a write transaction before reading due jobs, expire old offers and reserve capacity in the same transaction. Acceptance rechecks the deadline, ownership, freshness and workload inside a write transaction. The partial unique indexes prevent duplicate open or taken offers. An uncommitted transaction rolls back on connection failure. Durable state replaces Kafka publication.
 - The spatial index prefilters candidates. Haversine distance ranks fresh riders within 5 km, expanding to 8 km when at least ten jobs are due. Previously untried riders go first, then least recently attempted after a five-second cooldown. A compatible batch breaks exact distance ties. Route suggestions pair two orders within 1 km sharing restaurant and pickup state. ETA assumes 20 km/h plus two minutes before pickup, without traffic or extra stops.
 - SQLite serializes writes. The benchmark measures one machine. At higher ping rates partition by city and benchmark a separate spatial store with atomic per-rider reservations. SSE polling cost grows with connections. Rate limits are in-process fixed windows per minute (1,800 per actor, 60 support requests per actor, 60 actor batches per client IP). No distributed limiter.
-- The assessment also asks for a newly created public GitHub repository and live deployment. Neither is included in a local ZIP. Exclude .env, databases and tokens from publication.
+
+## AI usage log
+
+| Task | AI assistance | Verification and limits |
+|---|---|---|
+| Requirements | OpenAI ChatGPT / Codex read the supplied screenshots and identified the mandatory paths, payment format and scoring criteria. | The walkthrough identifies request formats chosen where the brief was silent. |
+| Implementation | Codex generated the FastAPI service, schema, worker, SSE tracking, payment handler, support rules, tests and simulator. | Automated tests and local simulation exercised the implementation. The author of the generated code also generated the tests. |
+| Debugging | Codex used simulator failures and Windows tracebacks to revise spatial updates, writer scheduling and connection cleanup. | The user reran 19 tests and the 300-order simulation successfully on Windows. |
+| Deployment and documentation | Codex prepared the Docker and Render configuration, audit, README and architecture diagrams. | The user pushed the project and deployed it. Local timings are not hosted performance guarantees. |
+
+Development assistance is separate from runtime behavior. The support endpoint calls the Python functions `lookup` and `snapshot`. It does not send order data to an AI provider.
