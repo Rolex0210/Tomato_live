@@ -1,0 +1,22 @@
+test_bad_money_and_items (tests.test_backend.Backend.test_bad_money_and_items) ... ok
+test_batch_route (tests.test_backend.Backend.test_batch_route) ... ok
+test_cancel_accept_race (tests.test_backend.Backend.test_cancel_accept_race) ... ok
+test_contract_auth_and_config (tests.test_backend.Backend.test_contract_auth_and_config) ... ok
+test_duplicate_creation (tests.test_backend.Backend.test_duplicate_creation) ... ok
+test_expiry_and_reoffer (tests.test_backend.Backend.test_expiry_and_reoffer) ... ok
+test_moving_index_and_nearest (tests.test_backend.Backend.test_moving_index_and_nearest) ... ok
+test_offline_and_radius (tests.test_backend.Backend.test_offline_and_radius) ... ok
+test_parallel_workers_and_acceptance (tests.test_backend.Backend.test_parallel_workers_and_acceptance) ... ok
+test_payment_and_transitions (tests.test_backend.Backend.test_payment_and_transitions) ... ok
+test_rollback_and_redelivery (tests.test_backend.Backend.test_rollback_and_redelivery) ... ok
+test_stale_offer_cannot_displace_winner (tests.test_backend.Backend.test_stale_offer_cannot_displace_winner) ... ok
+test_state_machine_and_capacity_release (tests.test_backend.Backend.test_state_machine_and_capacity_release) ... ok
+test_support_and_rate_limit (tests.test_backend.Backend.test_support_and_rate_limit) ... ok
+test_surge_radius (tests.test_backend.Backend.test_surge_radius) ... ok
+test_writer_pressure (tests.test_backend.Backend.test_writer_pressure) ... ok
+test_sse_and_disconnect (tests.test_live.LiveTest.test_sse_and_disconnect) ... ok
+
+----------------------------------------------------------------------
+Ran 17 tests in 7.742s
+
+OK

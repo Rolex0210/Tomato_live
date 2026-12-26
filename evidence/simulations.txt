@@ -1,0 +1,13 @@
+delivered=200 riders=100 peak_active=2 seconds=20.77
+{"status":"ok"}delivered=300 riders=100 peak_active=2 seconds=14.45
+pragma integrity_check [('ok',)]
+pragma foreign_key_check []
+select count(*),count(distinct order_id) from offers where state='taken' [(300, 300)]
+select count(*) from jobs [(0,)]
+select status,count(*) from orders group by status [('DELIVERED', 300)]
+200 order run post-checks
+pragma integrity_check [('ok',)]
+pragma foreign_key_check []
+select count(*),count(distinct order_id) from offers where state='taken' [(200, 200)]
+select count(*) from jobs [(0,)]
+select status,count(*) from orders group by status [('DELIVERED', 200)]
